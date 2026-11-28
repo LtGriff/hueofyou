@@ -36,16 +36,16 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .shp{opacity:0;transform:scale(.55) rotate(-25deg);transform-box:fill-box;transform-origin:center;transition:opacity .8s ease,transform 1s cubic-bezier(.2,.8,.2,1)}
 body[data-shape=pastel] .shp.pastel,body[data-shape=lovey] .shp.lovey,body[data-shape=classic] .shp.classic,body[data-shape=vibrant] .shp.vibrant,body[data-shape=dusty] .shp.dusty,body[data-shape=moody] .shp.moody{opacity:1;transform:none}
 .shp .an{transform-box:fill-box;transform-origin:center}
-.pastel .an{animation:blob 22s linear infinite}
+body[data-shape=pastel] .pastel .an{animation:blob 22s linear infinite}
 @keyframes blob{0%{transform:rotate(0) scale(1)}25%{transform:rotate(90deg) scale(1.06,.94)}50%{transform:rotate(180deg) scale(.96,1.05)}75%{transform:rotate(270deg) scale(1.05,.96)}100%{transform:rotate(360deg) scale(1)}}
-.lovey .an{animation:beat 2.8s ease-in-out infinite}
+body[data-shape=lovey] .lovey .an{animation:beat 2.8s ease-in-out infinite}
 @keyframes beat{0%,60%,100%{transform:scale(1)}14%{transform:scale(1.06)}28%{transform:scale(.99)}42%{transform:scale(1.04)}}
-.vibrant .an{animation:gem 7s ease-in-out infinite}
+body[data-shape=vibrant] .vibrant .an{animation:gem 7s ease-in-out infinite}
 @keyframes gem{0%,100%{transform:scaleX(1) translateY(0)}50%{transform:scaleX(.4) translateY(-3%)}}
-.dusty .an{animation:pyr 11s ease-in-out infinite alternate}
+body[data-shape=dusty] .dusty .an{animation:pyr 11s ease-in-out infinite alternate}
 @keyframes pyr{to{transform:scaleX(.8) skewX(5deg)}}
 .dusty{filter:saturate(.7)}
-.moody .an{animation:halo 9s ease-in-out infinite alternate}
+body[data-shape=moody] .moody .an{animation:halo 9s ease-in-out infinite alternate}
 @keyframes halo{0%{transform:rotate(-16deg) scaleY(.42)}100%{transform:rotate(12deg) scaleY(.72)}}
 body.globe-on #globe{opacity:.75;transform:translate(calc(-50% + var(--gx,0px)),calc(-50% + var(--gy,0px))) scale(1);animation:breathe 7s ease-in-out infinite alternate}
 @keyframes breathe{to{scale:1.05}}
@@ -243,6 +243,24 @@ body.hover .tile:hover::after,body.hover .shade:hover::after,body.motion .tile::
 .sorb:active i{transform:scale(.92)}
 .sorb b{font-size:12px;font-weight:400}.sorb span{font-size:10px;letter-spacing:.12em;opacity:.55}
 .sbtns{width:100%;max-width:420px;margin-top:8px}
+#globe .gglow{display:none;position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--tint) 55%,transparent),transparent)}
+/* phones: same look, far less work for the GPU */
+@media (pointer:coarse){
+  :root{transition:none}
+  body::before{animation:none;filter:none}
+  body::after{mix-blend-mode:normal;opacity:.05}
+  #globe svg{filter:none}
+  #globe .gglow{display:block}
+  body.globe-on #globe{animation:none}
+  .shp{transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+  .glass{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .chip.glass,.tools .chip.glass,#toast{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.15)}
+  #back{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .tile,.shade{will-change:auto}
+  .tile{box-shadow:0 8px 22px -10px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+  .view .tile,.view .shade{animation-duration:.32s}
+  .view .grid>:nth-child(n+2),.view .mood>:nth-child(n+2),.view .strip>:nth-child(n+2){animation-delay:.02s}
+}
 /* big screens: the colors fill the window */
 @media (min-width:900px){
   .wrap{max-width:none;padding:14px clamp(24px,3vw,48px) calc(var(--bot) + 24px)}
@@ -268,7 +286,7 @@ body.hover .tile:hover::after,body.hover .shade:hover::after,body.motion .tile::
 </style>
 </head>
 <body>
-<div id="globe" aria-hidden="true"><svg viewBox="0 0 100 100">
+<div id="globe" aria-hidden="true"><div class="gglow"></div><svg viewBox="0 0 100 100">
   <defs>
     <radialGradient id="gS" cx=".36" cy=".3" r=".78"><stop offset="0" style="stop-color:var(--c1)"/><stop offset=".45" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c4)"/></radialGradient>
     <linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset=".5" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c3)"/></linearGradient>
