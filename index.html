@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUEofyou</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, glossy, the colors float on frosted glass
+   IDEA: a paint-chip rack behind grainy frosted glass that takes on the color you pick
+   PICTURE: the colors themselves, big rounded chips with soft halos
+   COLOUR and TYPE: graphite gray tinted by the chosen color, white ink, Outfit
+   LAYOUT: one centered column, controls in a floating dock at the thumb */
+@property --tint{syntax:'<color>';inherits:true;initial-value:#8c8f95}
+:root{color-scheme:dark;--ink:#fff;--muted:rgba(255,255,255,.72);--glass:rgba(255,255,255,.12);--glass2:rgba(255,255,255,.2);--edge:rgba(255,255,255,.26);
+  --tint:#8c8f95;--g1:#8f9298;--g2:#5d6066;--g3:#2b2d31;transition:--tint .8s ease}
+:root[data-theme=dark]{--g1:#5e6167;--g2:#3a3c41;--g3:#18191c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--g1:#5e6167;--g2:#3a3c41;--g3:#18191c}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--g3)}
+body{--bot:80px;margin:0;min-height:100vh;color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(160deg,color-mix(in oklab,var(--tint) 26%,var(--g1)) 0%,color-mix(in oklab,var(--tint) 18%,var(--g2)) 50%,color-mix(in oklab,var(--tint) 10%,var(--g3)) 100%) fixed}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 30% at 20% 15%,color-mix(in oklab,var(--tint) 45%,rgba(255,255,255,.35)),transparent 70%),
+             radial-gradient(35% 30% at 85% 35%,color-mix(in oklab,var(--tint) 35%,rgba(255,255,255,.18)),transparent 70%),
+             radial-gradient(45% 35% at 40% 90%,color-mix(in oklab,var(--tint) 40%,transparent),transparent 70%);
+  filter:blur(30px);animation:drift 24s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes drift{to{transform:translate(4%,-3%) scale(1.06)}}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--edge);box-shadow:0 10px 40px rgba(0,0,30,.25),inset 0 1px 0 rgba(255,255,255,.25)}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px calc(var(--bot) + 16px)}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:52px;margin-bottom:6px}
+#title{font-size:17px;font-weight:500;letter-spacing:.01em;margin:0;text-transform:capitalize;text-align:center;padding:0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.is-home #title{display:flex;flex-direction:column;align-items:center;line-height:1.1;text-transform:none}
+.wm{font-size:23px;font-weight:300;letter-spacing:.01em}.wm b{font-weight:600;letter-spacing:.02em}
+#title small{font-size:11px;font-weight:300;color:var(--muted);margin-top:4px;letter-spacing:.02em}
+#back{position:absolute;left:0;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:20px;
+  background:color-mix(in oklab,var(--tint) 55%,rgba(255,255,255,.08));border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px color-mix(in oklab,var(--tint) 35%,transparent);transition:transform .15s}
+#back:active{transform:scale(.9)}
+#back[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.tile{position:relative;aspect-ratio:1.3;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;font-weight:400;font-size:14px;letter-spacing:.03em;text-transform:capitalize;
+  box-shadow:0 10px 28px -10px color-mix(in srgb,var(--c) 65%,transparent),0 0 36px -14px color-mix(in srgb,var(--c) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -12px 24px rgba(0,0,0,.08);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.tile:active{transform:scale(.95)}
+.tile .dots{display:flex;gap:4px;margin-top:8px}
+.tile .dots i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.mood{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mood .tile{aspect-ratio:1.1;gap:2px}
+.mood small{font-weight:300;font-size:11px;opacity:.6;text-transform:none}
+.homeview{display:flex;flex-direction:column;height:calc(100vh - 72px - var(--bot));height:calc(100dvh - 72px - var(--bot) - env(safe-area-inset-bottom))}
+body.is-home .wrap{padding-bottom:calc(var(--bot) + env(safe-area-inset-bottom))}
+.homeview .grid{flex:1;min-height:0;grid-template-rows:repeat(5,minmax(58px,1fr));gap:12px}
+.home .tile{aspect-ratio:auto;height:100%;padding:8px}
+.label{font-size:12px;font-weight:300;letter-spacing:.02em;color:var(--muted);margin:14px 0 8px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{height:34px;padding:0 12px;border-radius:18px;font-weight:400;font-size:13px;text-transform:capitalize;transition:transform .15s}
+.chip:active{transform:scale(.94)}
+.chip .cd{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+.strip{display:grid;gap:10px}
+.shade{position:relative;height:62px;border-radius:20px;box-shadow:0 6px 22px -8px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.3);transition:box-shadow .2s,transform .2s}
+.shade .hex{position:absolute;inset:0;width:100%;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.nm{font-size:13px;font-weight:400;letter-spacing:.02em;opacity:.9}
+.cd2{font-size:10.5px;font-weight:400;letter-spacing:.14em;opacity:.5}
+.shade .acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex}
+.ic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;opacity:.6}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chk{pointer-events:none}.chk .ck{display:none}
+.in .chk{opacity:.95}.in .chk .pl{display:none}.in .chk .ck{display:block}
+.in .chk .ck path{stroke-dasharray:24;animation:draw .35s ease-out both}
+@keyframes draw{from{stroke-dashoffset:24}}
+.shade.in{box-shadow:0 0 0 2.5px #fff,0 6px 22px -8px color-mix(in srgb,var(--c) 60%,transparent)}
+.bump{animation:bump .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{40%{transform:scale(1.03)}}
+.hint{font-size:12px;font-weight:300;color:var(--muted);margin:16px 0 0;text-align:center}
+#pairs{margin-top:18px;text-align:center}
+#pairs:empty{display:none}
+#pairs .row2{display:flex;justify-content:center;gap:16px;margin-top:10px}
+.pr{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:300;color:var(--muted);width:84px;animation:pop .4s cubic-bezier(.2,.9,.3,1.2) both}
+.pr:nth-child(2){animation-delay:.06s}.pr:nth-child(3){animation-delay:.12s}
+.pr i{width:46px;height:46px;border-radius:50%;box-shadow:0 6px 18px -6px var(--c),inset 0 1px 0 rgba(255,255,255,.35);transition:box-shadow .2s,transform .2s}
+.pr.in i{box-shadow:0 0 0 2.5px #fff,0 6px 18px -6px var(--c)}
+.pr:active i{transform:scale(.92)}
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:8px;padding:5px;border-radius:28px;max-width:calc(100% - 24px)}
+body.mode-palette #dock{width:calc(100% - 24px);max-width:536px}
+.pillbar{position:relative;display:flex;flex:none}
+.pillbar button{position:relative;z-index:1;width:78px;height:44px;border-radius:22px;font-size:14px;font-weight:500;transition:color .3s}
+.pillbar .thumb{position:absolute;top:0;left:0;width:78px;height:44px;border-radius:22px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .38s cubic-bezier(.3,1.3,.5,1)}
+body.mode-palette .pillbar .thumb{transform:translateX(78px)}
+.pillbar button[aria-pressed=true]{color:#2b2d31}
+#dots,#open{display:none}
+body.mode-palette #dots{display:flex}body.mode-palette #open{display:block}
+#dots{flex:1;gap:5px;overflow-x:auto;scrollbar-width:none;height:44px;align-items:center;padding:0 2px}
+#dots i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.45);animation:pop .35s cubic-bezier(.2,.9,.3,1.4) both}
+#dots span{font-size:12px;font-weight:300;color:var(--muted);white-space:nowrap}
+#open{flex:none;height:44px;padding:0 14px;border-radius:22px;background:var(--glass2);font-weight:500;font-size:14px}
+#sheet{position:fixed;inset:0;background:rgba(10,10,12,.4);display:none;align-items:flex-end;z-index:5;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#sheet.on{display:flex}
+#sheet .card{width:100%;max-width:560px;margin:0 auto;border-radius:28px 28px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;background:color-mix(in oklab,var(--tint) 18%,rgba(40,42,47,.6));animation:up .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+#sheet h2{font-size:16px;font-weight:500;margin:0 0 12px;text-align:center;position:relative}
+#sheet h2 .chip{position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--glass2)}
+.row{display:flex;align-items:center;gap:12px;height:58px}
+.row i{width:42px;height:42px;border-radius:14px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.row .tx{flex:1;display:flex;flex-direction:column}
+.row .tx b{font-weight:400;font-size:14px}
+.row .tx span{font-size:11px;letter-spacing:.14em;opacity:.55}
+.row button{width:44px;height:44px;border-radius:50%;color:var(--muted);display:grid;place-items:center}
+.row button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{width:100%;height:52px;border-radius:16px;background:#fff;color:#2b2d31;font-weight:500;font-size:15px;margin-top:12px}
+.ghost{background:var(--glass2);color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(var(--bot) + 8px + env(safe-area-inset-bottom));transform:translate(-50%,20px);padding:8px 16px;border-radius:20px;font-weight:400;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:6;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#full{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;cursor:pointer;transition:clip-path .45s cubic-bezier(.2,.8,.2,1)}
+#full.on{display:flex}
+#full .band2{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px 18px;gap:2px}
+#full .band2 b{font-weight:400;font-size:13px;opacity:.75}
+#full .band2 span{font-size:11px;letter-spacing:.16em;opacity:.5}
+#full.one .band2{padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+#full.one .band2 b{font-size:16px}
+#fullHint{position:absolute;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:8px 16px;border-radius:18px;font-size:12px;transition:opacity .4s;white-space:nowrap}
+#welcome{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,10,12,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#welcome.on{display:flex}
+#welcome .card{width:100%;max-width:380px;border-radius:30px;padding:28px 20px 20px;text-align:center;background:rgba(60,62,68,.55);animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+.orbs{display:flex;justify-content:center;margin:0 0 18px;height:44px}
+.orbs i{width:40px;height:40px;border-radius:50%;margin:0 -6px;box-shadow:0 6px 20px -2px var(--c),0 0 0 2px rgba(255,255,255,.25);animation:pop .5s cubic-bezier(.2,.9,.3,1.4) both}
+.orbs i:nth-child(2){animation-delay:.05s}.orbs i:nth-child(3){animation-delay:.1s}.orbs i:nth-child(4){animation-delay:.15s}.orbs i:nth-child(5){animation-delay:.2s}.orbs i:nth-child(6){animation-delay:.25s}
+#welcome h2{font-size:21px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+#welcome h2.wm{font-weight:300}
+#welcome p{margin:0;color:var(--muted);font-size:14px;font-weight:300}
+#welcome .q{color:#fff;font-weight:500;margin:22px 0 10px;font-size:15px}
+.opt{display:flex;flex-direction:column;gap:2px;width:100%;padding:14px 16px;border-radius:18px;margin-top:10px;background:var(--glass2);border:1px solid var(--edge);text-align:center;transition:transform .15s}
+.opt b{font-weight:500;font-size:16px}
+.opt span{font-size:12px;font-weight:300;color:var(--muted)}
+.opt:active{transform:scale(.97)}
+#welcome .fine{font-size:12px;margin-top:16px}
+.view.fwd{animation:fwd .38s cubic-bezier(.2,.8,.2,1)}
+.view.back{animation:bk .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes fwd{from{opacity:0;transform:translateX(28px)}}
+@keyframes bk{from{opacity:0;transform:translateX(-28px)}}
+.view .tile,.view .shade{animation:pop .42s cubic-bezier(.2,.9,.3,1.2) both}
+.view .grid>:nth-child(2),.view .mood>:nth-child(2),.view .strip>:nth-child(2){animation-delay:.03s}
+.view .grid>:nth-child(3),.view .mood>:nth-child(3),.view .strip>:nth-child(3){animation-delay:.06s}
+.view .grid>:nth-child(4),.view .mood>:nth-child(4),.view .strip>:nth-child(4){animation-delay:.09s}
+.view .grid>:nth-child(5),.view .mood>:nth-child(5),.view .strip>:nth-child(5){animation-delay:.12s}
+.view .grid>:nth-child(6),.view .mood>:nth-child(6),.view .strip>:nth-child(6){animation-delay:.15s}
+.view .grid>:nth-child(n+7),.view .strip>:nth-child(n+7){animation-delay:.18s}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.view.still .tile,.view.still .shade{animation:none}
+#fx{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0}
+.hap{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body::before,.view,.view .tile,.view .shade,.bump,.pr,#dots i,.orbs i,#sheet .card{animation:none!important}.tile,#toast,#full{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><button id="back" aria-label="Back" hidden>←</button><h1 id="title"></h1></header>
+  <main id="app"></main>
+</div>
+<nav id="dock" class="glass" aria-label="Mode and palette">
+  <div class="pillbar" role="group" aria-label="Mode"><span class="thumb"></span><button data-mode="save" aria-pressed="true">Save</button><button data-mode="palette" aria-pressed="false">Palette</button></div>
+  <div id="dots"></div><button id="open">View</button>
+</nav>
+<div id="sheet" role="dialog" aria-label="Your palette"><div class="card glass" id="sheetCard"></div></div>
+<div id="toast" class="glass" aria-live="polite"></div>
+<div id="full" role="dialog" aria-label="Full screen color"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="welcome" role="dialog" aria-label="Welcome"><div class="card glass">
+  <div class="orbs" id="orbs"></div>
+  <h2 class="wm" style="font-size:30px;margin-bottom:8px"><b>HUE</b>ofyou</h2>
+  <p>A mood board for colors.<br>Pick a color, then a mood, then a shade.</p>
+  <p class="q">What are you here to do?</p>
+  <button class="opt" data-pickmode="save"><b>Save a color</b><span>Open it full screen and screenshot it to your phone</span></button>
+  <button class="opt" data-pickmode="palette"><b>Build a palette</b><span>Collect colors, then copy or save them together</span></button>
+  <p class="fine">Switch anytime with the pill at the bottom.</p>
+</div></div>
+<label class="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<script>
+{
+// ---- color math: OKLCH -> sRGB hex, keeps moods looking even across hues
+const toLin=(L,C,h)=>{const a=C*Math.cos(h*Math.PI/180),b=C*Math.sin(h*Math.PI/180);
+  const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+  return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s]};
+const ok=v=>v.every(x=>x>=-.0005&&x<=1.0005);
+const fit=(L,C,h)=>{if(ok(toLin(L,C,h)))return C;let lo=0,hi=C;for(let i=0;i<18;i++){const mid=(lo+hi)/2;ok(toLin(L,mid,h))?lo=mid:hi=mid}return lo};
+const hex=(L,C,h)=>{L=Math.min(.985,Math.max(.12,L));const c=fit(L,C,h);
+  return'#'+toLin(L,c,h).map(x=>{x=Math.min(1,Math.max(0,x));x=x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055;return Math.round(x*255).toString(16).padStart(2,'0')}).join('').toUpperCase()};
+const inkOn=hx=>{const n=parseInt(hx.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return(r*299+g*587+b*114)/1000>150?'#141414':'#ffffff'};
+
+// ---- base colors and moods
+const BASES=[
+  {n:'red',h:25,c:1,l:0},{n:'orange',h:55,c:1,l:.06},{n:'yellow',h:95,c:.95,l:.22},{n:'green',h:145,c:.9,l:0},
+  {n:'teal',h:190,c:.75,l:0},{n:'blue',h:255,c:1,l:-.02},{n:'purple',h:300,c:1,l:-.04},{n:'pink',h:350,c:.9,l:.08},
+  {n:'brown',h:55,c:.45,l:-.2},{n:'neutral',h:80,c:.06,l:0}];
+const MOODS=[
+  {n:'pastel',d:'light & soft',L:.88,C:.07,s:0},
+  {n:'lovey',d:'warm, a little pink',L:.72,C:.15,s:-14},
+  {n:'classic',d:'the true color',L:.62,C:.19,s:0},
+  {n:'harsh',d:'loud, nearly neon',L:.66,C:.32,s:0},
+  {n:'dusty',d:'muted, vintage',L:.64,C:.06,s:0},
+  {n:'moody',d:'dark & deep',L:.36,C:.11,s:0}];
+const baseOf=n=>BASES.find(b=>b.n===n),moodOf=n=>MOODS.find(m=>m.n===n);
+const cusp=h=>{let best=[.65,0];for(let L=.45;L<=.93;L+=.01){const c=fit(L,.4,h);if(c>best[1])best=[L,c]}return best};
+const isHarsh=(b,m)=>m.n==='harsh'&&b.c>=.7;
+const baseL=(b,m)=>isHarsh(b,m)?cusp(((b.h%360)+360)%360)[0]:Math.min(.985,Math.max(.12,b.n==='yellow'&&m.n==='moody'?m.L+.06:m.L+(m.n==='pastel'||m.n==='moody'?b.l*.3:b.l)));
+const pick=(b,m,dL=0)=>{const h=((b.h+(isHarsh(b,m)?0:m.s))%360+360)%360;
+  if(isHarsh(b,m))return hex(baseL(b,m)+dL,cusp(h)[1],h);
+  return hex(baseL(b,m)+dL,m.C*b.c,h)};
+const steps=(b,m)=>{const L=baseL(b,m),up=Math.min(.2,.97-L),dn=Math.min(.21,L-.15);return[up,up*2/3,up/3,0,-dn/3,-dn*2/3,-dn]};
+const shades=(b,m)=>steps(b,m).map(d=>pick(b,m,d));
+
+// ---- names
+const MW={pastel:['Cloud','Powder','Petal','Milky','Whisper','Sugar','Dream'],
+  lovey:['Crush','Valentine','Sweet','Kiss','Darling','Honey','Velvet'],
+  classic:['Pure','True','Clear','Bold','Bright','Solid','Fresh'],
+  harsh:['Laser','Neon','Electric','Shock','Hyper','Acid','Flash'],
+  dusty:['Faded','Vintage','Dusty','Smoked','Worn','Antique','Thrift'],
+  moody:['Dusk','Shadow','Deep','Storm','Velvet','Midnight','Ink']};
+const NOUN={red:['Cherry','Rose','Brick','Ruby','Poppy','Cranberry','Wine'],orange:['Tangerine','Apricot','Clay','Marmalade','Ember','Peach','Rust'],
+  yellow:['Lemon','Butter','Honey','Sunflower','Mustard','Banana','Gold'],green:['Mint','Sage','Fern','Lime','Moss','Pine','Olive'],
+  teal:['Lagoon','Sea Glass','Jade','Pool','Spruce','Mermaid','Reef'],blue:['Denim','Sky','Cobalt','Ocean','Jean','Glacier','Navy'],
+  purple:['Lilac','Grape','Plum','Violet','Orchid','Iris','Amethyst'],pink:['Bubblegum','Flamingo','Rosé','Peony','Taffy','Lip Gloss','Fuchsia'],
+  brown:['Cocoa','Latte','Toffee','Walnut','Caramel','Mocha','Cedar'],neutral:['Stone','Linen','Pebble','Ash','Oat','Concrete','Smoke']};
+const nameFor=(b,m,i)=>MW[m.n][i]+' '+NOUN[b.n][(i*3+MOODS.indexOf(m))%7];
+const hd=(a,b)=>Math.min(Math.abs(a-b),360-Math.abs(a-b));
+const nearest=h=>BASES.slice(0,8).reduce((a,b)=>hd(b.h,h)<hd(a.h,h)?b:a);
+
+// ---- state kept on this device
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let saved=get('colormoods.palette',null);
+if(!Array.isArray(saved))saved=(get('colormoods.saved',[])||[]).filter(h=>typeof h==='string').map(h=>({h,n:''}));
+const store=()=>put('colormoods.palette',saved);
+const has=hx=>saved.some(x=>x.h===hx);
+let mode=get('colormoods.mode2',null);
+const first=!(mode==='save'||mode==='palette');
+
+const $=id=>document.getElementById(id);
+const app=$('app'),title=$('title'),back=$('back');
+
+// ---- haptics: vibrate on Android; on iPhone (iOS 18+ Safari) toggling a hidden switch gives a light tick
+const hap=document.querySelector('.hap');
+const buzz=(n=10)=>{try{if(navigator.vibrate&&navigator.vibrate(n))return}catch(e){}try{hap.click()}catch(e){}};
+
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1300)};
+const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);toast(msg||'Copied '+t)}catch(e){toast(t)}};
+const go=h=>{location.hash=h};
+const PLUS='<svg class="pl" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
+const CHECK='<svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const COPY='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+const tile=(bg,label,h,extra='')=>`<button class="tile" style="--c:${bg};background:${bg};color:${inkOn(bg)}" data-go="${h}">${label}${extra}</button>`;
+
+function home(){
+  title.innerHTML='<span class="wm"><b>HUE</b>ofyou</span><small>pick a color to see its moods</small>';back.hidden=true;
+  return`<div class="homeview"><div class="grid home">${BASES.map(b=>tile(pick(b,MOODS[2]),b.n,b.n,`<span class="dots">${MOODS.map(m=>`<i style="background:${pick(b,m)}"></i>`).join('')}</span>`)).join('')}</div>
+  <p class="label">Or start with a mood</p>
+  <div class="chips">${MOODS.map(m=>`<button class="chip glass" data-go="mood-${m.n}"><i class="cd" style="background:conic-gradient(${BASES.slice(0,8).map(b=>pick(b,m)).join(',')},${pick(BASES[0],m)})"></i>${m.n}</button>`).join('')}</div></div>`}
+
+function base(b){
+  title.textContent=b.n;back.hidden=false;
+  return`<div class="mood">${MOODS.map(m=>tile(pick(b,m),m.n,b.n+'-'+m.n,`<small>${m.d}</small>`)).join('')}</div>`}
+
+function moodAll(m){
+  title.textContent=m.n+' everything';back.hidden=false;
+  return`<div class="grid">${BASES.map(b=>tile(pick(b,m),b.n,b.n+'-'+m.n)).join('')}</div>`}
+
+function strip(b,m){
+  title.textContent=m.n+' '+b.n;back.hidden=false;
+  return`<div class="strip">${shades(b,m).map((hx,i)=>{const ink=inkOn(hx),on=has(hx),nm=nameFor(b,m,i);
+    const label=`<span class="nm">${nm}</span><span class="cd2">${hx}</span>`;
+    return mode==='save'
+    ?`<div class="shade" style="--c:${hx};background:${hx};color:${ink}">
+      <button class="hex" data-full="${hx}" data-name="${nm}" aria-label="Show ${nm} full screen">${label}</button>
+      <span class="acts"><button class="ic" data-copy="${hx}" aria-label="Copy ${hx}">${COPY}</button></span></div>`
+    :`<div class="shade${on?' in':''}" style="--c:${hx};background:${hx};color:${ink}">
+      <button class="hex" data-save="${hx}" data-name="${nm}" data-b="${b.n}" data-m="${m.n}" data-i="${i}" aria-label="${on?'Remove':'Add'} ${nm}" aria-pressed="${on}">${label}</button>
+      <span class="acts"><span class="ic chk" aria-hidden="true">${PLUS}${CHECK}</span></span></div>`}).join('')}</div>
+  ${mode==='palette'?'<div id="pairs"></div>':''}
+  <p class="hint">${mode==='save'?'Tap a shade to open it full screen, then screenshot it.':'Tap shades to add them to your palette.'}</p>`}
+
+// colors that go with a shade: its opposite, a neighbor, and a soft neutral at the same lightness
+function pairs(b,m,i){
+  const el=$('pairs');if(!el)return;
+  const d=steps(b,m)[i],out=[];
+  for(const [dh,tag] of [[180,'Opposite'],[40,'Neighbor']]){const h=(b.h+dh)%360,nb=nearest(h);
+    out.push({hx:pick({...b,h,n:nb.n},m,d),nm:nameFor(nb,m,i),tag})}
+  out.push({hx:pick(BASES[9],MOODS[4],d),nm:nameFor(BASES[9],MOODS[4],i),tag:'Neutral'});
+  el.innerHTML=`<p class="label" style="margin:0">Goes with ${nameFor(b,m,i)}</p><div class="row2">${out.map(p=>
+    `<button class="pr${has(p.hx)?' in':''}" data-save="${p.hx}" data-name="${p.nm}" aria-label="Add ${p.nm}"><i style="--c:${p.hx};background:${p.hx}"></i>${p.tag}</button>`).join('')}</div>`}
+
+// full screen grows out of the shade you tapped
+let fullFrom=null;
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const insetOf=(r,rad=20)=>`inset(${r.top}px ${innerWidth-r.right}px ${innerHeight-r.bottom}px ${r.left}px round ${rad}px)`;
+function full(list,from){
+  const f=$('full');fullFrom=from||null;
+  f.className='on'+(list.length===1?' one':'');
+  f.innerHTML=list.map(x=>`<div class="band2" style="background:${x.h};color:${inkOn(x.h)}">${x.n?`<b>${x.n}</b>`:''}<span>${x.h}</span></div>`).join('')
+    +`<div id="fullHint">Screenshot to save · tap to close</div>`;
+  if(fullFrom&&!still()){f.style.transition='none';f.style.clipPath=insetOf(fullFrom);f.offsetWidth;f.style.transition='';f.style.clipPath='inset(0px 0px 0px 0px round 0px)'}
+  else f.style.clipPath='';
+  clearTimeout(full.t);full.t=setTimeout(()=>{const h=$('fullHint');if(h)h.style.opacity=0},1800)}
+function closeFull(){const f=$('full');
+  if(fullFrom&&!still()){f.style.clipPath=insetOf(fullFrom);setTimeout(()=>{f.className='';f.style.clipPath=''},430)}
+  else f.className=''}
+
+// real image download when the site runs on its own (GitHub Pages); inside a preview frame, fall back to full screen
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+function savePng(list){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const bh=(H-110)/list.length;
+  list.forEach((x,i)=>{g.fillStyle=x.h;g.fillRect(0,i*bh,W,Math.ceil(bh));const ink=inkOn(x.h);g.fillStyle=ink;g.globalAlpha=.8;
+    g.textAlign='left';g.font='400 34px Outfit, system-ui, sans-serif';g.fillText(x.n||'',56,i*bh+bh/2+4);
+    g.globalAlpha=.55;g.textAlign='right';g.font='400 28px Outfit, system-ui, sans-serif';g.fillText(x.h,W-56,i*bh+bh/2+4);g.globalAlpha=1});
+  g.fillStyle='#1d1e21';g.fillRect(0,H-110,W,110);g.fillStyle='#fff';g.textAlign='center';
+  g.font='600 40px Outfit, system-ui, sans-serif';const a=g.measureText('HUE').width;g.font='300 40px Outfit, system-ui, sans-serif';const b=g.measureText('ofyou').width;
+  g.textAlign='left';g.font='600 40px Outfit, system-ui, sans-serif';g.fillText('HUE',(W-a-b)/2,H-42);g.font='300 40px Outfit, system-ui, sans-serif';g.fillText('ofyou',(W-a-b)/2+a,H-42);
+  cv.toBlob(bl=>{const u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='hueofyou-palette.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Image saved')},'image/png')}
+
+const depthOf=h=>{const[a,c]=h.split('-');return baseOf(a)&&moodOf(c)?2:(baseOf(a)||(a==='mood'&&moodOf(c)))?1:0};
+let lastDepth=null,prevRoute=null,lastTap=null,rid=0;
+document.addEventListener('pointerdown',e=>{lastTap={x:e.clientX,y:e.clientY}},true);
+const EASE='cubic-bezier(.3,.7,.2,1)';
+const fxEl=()=>$('fx');
+const farR=(x,y)=>Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+// zoom a tile up to fill the screen, or a wash spreading from the finger, then paint the new page under it
+function cover(kind,c,from,done){
+  const o=fxEl();o.style.transition='none';o.style.background=c;o.style.opacity=1;
+  if(kind==='grow')o.style.clipPath=insetOf(from,22);
+  else o.style.clipPath=`circle(0px at ${from.x}px ${from.y}px)`;
+  o.offsetWidth;
+  o.style.transition=`clip-path ${kind==='grow'?.32:.38}s ${EASE}`;
+  o.style.clipPath=kind==='grow'?'inset(0px 0px 0px 0px round 0px)':`circle(${farR(from.x,from.y)}px at ${from.x}px ${from.y}px)`;
+  setTimeout(()=>{done();o.style.transition='opacity .28s ease';o.style.opacity=0},kind==='grow'?300:340)}
+// the reverse: start covered, shrink back into the tile you came from
+function uncover(kind,c,el){
+  const o=fxEl();if(!el){o.style.opacity=0;return}
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  o.style.transition='none';o.style.background=c;o.style.opacity=1;
+  o.style.clipPath=kind==='shrink'?'inset(0px 0px 0px 0px round 0px)':`circle(${farR(x,y)}px at ${x}px ${y}px)`;
+  o.offsetWidth;
+  o.style.transition=`clip-path .32s ${EASE},opacity .16s ease .28s`;
+  o.style.clipPath=kind==='shrink'?insetOf(r,22):`circle(${Math.min(r.width,r.height)/2}px at ${x}px ${y}px)`;
+  o.style.opacity=0}
+
+function render(){
+  const h=decodeURIComponent(location.hash.slice(1));let html;
+  const [a,c]=h.split('-');
+  if(a==='mood'&&moodOf(c))html=moodAll(moodOf(c));
+  else if(baseOf(a)&&moodOf(c))html=strip(baseOf(a),moodOf(c));
+  else if(baseOf(a))html=base(baseOf(a));
+  else html=home();
+  const dp=depthOf(h),from=prevRoute,fd=from==null?null:depthOf(from);
+  prevRoute=h;
+  // pick a transition
+  let fx=null;
+  if(fd!=null&&!still()){
+    const [pa,pc]=from.split('-');
+    if(fd===0&&dp===1&&baseOf(a)){const el=app.querySelector(`[data-go="${a}"]`);if(el)fx={t:'grow',r:el.getBoundingClientRect(),c:pick(baseOf(a),MOODS[2])}}
+    else if(fd===1&&dp===0&&baseOf(pa))fx={t:'shrink',key:pa,c:pick(baseOf(pa),MOODS[2])}
+    else if(fd===1&&dp===2&&baseOf(a)&&moodOf(c))fx={t:'wash',p:lastTap||{x:innerWidth/2,y:innerHeight/2},c:pick(baseOf(a),moodOf(c))}
+    else if(fd===2&&dp===1&&baseOf(pa)&&moodOf(pc))fx={t:'unwash',key:from,c:pick(baseOf(pa),moodOf(pc))}
+  }
+  const dir=fx?(fx.t==='shrink'||fx.t==='unwash'?'still':''):(fd==null?'':dp<fd?'back':'fwd');
+  lastDepth=dp;
+  document.body.classList.toggle('is-home',dp===0);
+  const tb=baseOf(a),tm=moodOf(c);
+  document.documentElement.style.setProperty('--tint',tb?pick(tb,tm||MOODS[2]):(a==='mood'&&tm?pick(BASES[9],tm):'#8c8f95'));
+  const id=++rid;
+  const paint=()=>{if(id!==rid)return;app.innerHTML=`<div class="view ${dir}">${html}</div>`;tray();window.scrollTo(0,0)};
+  if(fx&&fx.t==='grow')cover('grow',fx.c,fx.r,paint);
+  else if(fx&&fx.t==='wash')cover('wash',fx.c,fx.p,paint);
+  else{paint();
+    if(fx)uncover(fx.t,fx.c,app.querySelector(`[data-go="${fx.key}"]`));
+    else{const o=fxEl();o.style.transition='none';o.style.opacity=0}}}
+
+function tray(){
+  const d=$('dots');
+  d.innerHTML=saved.length?saved.map(x=>`<i style="background:${x.h}"></i>`).join(''):'<span>Tap shades to add</span>';
+  d.scrollLeft=d.scrollWidth;$('open').textContent=saved.length?'View '+saved.length:'View'}
+
+function sheet(){
+  $('sheetCard').innerHTML=`<h2>Your palette <button class="chip" data-close>Done</button></h2>
+  ${saved.length?saved.map(x=>`<div class="row"><i style="background:${x.h}"></i><div class="tx"><b>${x.n||'Saved color'}</b><span>${x.h}</span></div>
+    <button data-copy="${x.h}" aria-label="Copy ${x.h}">${COPY}</button><button data-del="${x.h}" aria-label="Remove ${x.h}">${XI}</button></div>`).join('')
+    +`<button class="big" data-img>Save image</button><button class="big ghost" data-copyall>Copy all codes</button><button class="big ghost" data-css>Copy as CSS</button>`
+    :'<p class="hint">Tap shades to add them here.</p>'}`;
+  $('sheet').classList.add('on')}
+
+function setMode(m){mode=m;put('colormoods.mode2',m);
+  document.body.classList.toggle('mode-save',m==='save');document.body.classList.toggle('mode-palette',m==='palette');
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m))}
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('.hap'))return;
+  const t=e.target.closest('button'),sh=$('sheet');
+  if(e.target.closest('#full')){buzz(6);closeFull();return}
+  if(e.target===sh){sh.classList.remove('on');return}
+  if(!t)return;
+  if(t.dataset.full){buzz(12);full([{h:t.dataset.full,n:t.dataset.name}],t.closest('.shade').getBoundingClientRect());return}
+  if(t.dataset.mode){if(t.dataset.mode!==mode){buzz(8);setMode(t.dataset.mode);render()}return}
+  if(t.dataset.pickmode){buzz(10);setMode(t.dataset.pickmode);$('welcome').classList.remove('on');render();return}
+  if('img'in t.dataset){sh.classList.remove('on');buzz(12);if(framed)full(saved);else{try{savePng(saved)}catch(err){full(saved)}}return}
+  if(t.dataset.go){buzz(8);go(t.dataset.go)}
+  else if(t.id==='back'){buzz(6);history.length>1?history.back():go('')}
+  else if(t.dataset.copy){buzz(8);copy(t.dataset.copy)}
+  else if(t.dataset.save){const x=t.dataset.save,i=saved.findIndex(s=>s.h===x),on=i<0;
+    on?saved.push({h:x,n:t.dataset.name||''}):saved.splice(i,1);store();buzz(on?14:6);toast(on?'Added '+(t.dataset.name||x):'Removed');
+    const row=t.closest('.shade')||t;row.classList.toggle('in',on);t.setAttribute('aria-pressed',on);
+    row.classList.remove('bump');row.offsetWidth;row.classList.add('bump');
+    if(on&&t.dataset.b)pairs(baseOf(t.dataset.b),moodOf(t.dataset.m),+t.dataset.i);
+    tray()}
+  else if(t.id==='open'){buzz(8);sheet()}
+  else if('close'in t.dataset)sh.classList.remove('on');
+  else if(t.dataset.del){buzz(6);saved=saved.filter(x=>x.h!==t.dataset.del);store();render();sheet()}
+  else if('copyall'in t.dataset){buzz(8);copy(saved.map(x=>x.h).join('\n'),'Copied '+saved.length+' codes')}
+  else if('css'in t.dataset){buzz(8);copy(':root{\n'+saved.map((x,i)=>`  --color-${i+1}: ${x.h};${x.n?' /* '+x.n+' */':''}`).join('\n')+'\n}','Copied as CSS')}
+});
+window.addEventListener('hashchange',render);
+$('orbs').innerHTML=[0,1,2,5,6,7].map(i=>{const c=pick(BASES[i],MOODS[2]);return`<i style="--c:${c};background:${c}"></i>`}).join('');
+setMode(mode==='palette'?'palette':'save');
+if(first)$('welcome').classList.add('on');
+render();
+}
+</script>
+</body>
+</html>
