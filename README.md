@@ -1,5 +1,7 @@
 # HUEofyou
 
+<img src="brand/hueofyou-logo.png" width="280" alt="HUEofyou logo">
+
 A mood board for colors. Pick a color, then a mood, then a shade.
 
 - **Save mode:** open any shade full screen, then screenshot it or download it as a wallpaper.
