@@ -276,9 +276,9 @@ body.hover .tile:hover::after,body.hover .shade:hover::after,body.motion .tile::
 /* ---- tutorial ---- */
 .tut{position:relative;width:100%;max-width:400px;border-radius:30px;padding:18px 0 16px;background:rgba(60,62,68,.55);animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both;overflow:hidden}
 .tskip{position:absolute;top:10px;right:12px;z-index:2;height:36px;padding:0 14px;border-radius:18px;font-size:13px;color:var(--muted)}
-.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.track::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 24px 6px;min-height:400px}
+.track{display:flex;transition:transform .45s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;will-change:transform}
+.tut{touch-action:pan-y}
+.slide{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 24px 6px;min-height:400px}
 .slide .vis{height:170px;display:grid;place-items:center;margin-bottom:18px}
 .slide h2{font-size:21px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}
 .slide h2.wm{font-size:30px;font-weight:300}
@@ -318,7 +318,8 @@ body.hover .finger{display:none}
 .slide .fine{font-size:12px;margin-top:14px}
 body.is-home #title{cursor:pointer}
 .hrow{display:flex;align-items:center;gap:9px}.hrow .mark .c::after{display:none}.hrow .mark .mr,.hrow .mark .c{display:block}
-@media (prefers-reduced-motion:reduce){.demo .rail,.finger,.ptile,.swipehint i{animation:none}.slide>*{transition:none}}
+.track.noanim{transition:none}
+@media (prefers-reduced-motion:reduce){.track{transition:none}.demo .rail,.finger,.ptile,.swipehint i{animation:none}.slide>*{transition:none}}
 /* phones and small windows: every page fits the screen, no scrolling */
 @media (max-width:899px){
   body:not(.is-home):not(.is-shared) .view{display:flex;flex-direction:column;height:calc(100vh - 88px - var(--bot));height:calc(100dvh - 88px - var(--bot) - env(safe-area-inset-bottom))}
@@ -972,13 +973,17 @@ setMode(mode==='palette'?'palette':'save');
 const track=$('track'),slides=[...track.children];let tutFirst=first,tutIdx=0;
 document.querySelectorAll('.slide p[data-touch]').forEach(p=>p.textContent=hoverable?p.dataset.mouse:p.dataset.touch);
 $('tdots').innerHTML=slides.map(()=>'<i></i>').join('');
-function tutSync(){const i=Math.round(track.scrollLeft/Math.max(1,track.clientWidth));if(i===tutIdx&&slides[i].classList.contains('on'))return;tutIdx=i;
+function tutSync(){const i=tutIdx;
   slides.forEach((s,k)=>s.classList.toggle('on',k===i));[...$('tdots').children].forEach((d,k)=>d.classList.toggle('on',k===i));
   document.querySelector('[data-tprev]').disabled=i===0;document.querySelector('[data-tnext]').disabled=i===slides.length-1;
   document.querySelector('[data-tskip]').style.visibility=i===slides.length-1&&tutFirst?'hidden':'visible'}
-let tsT=0;track.addEventListener('scroll',()=>{cancelAnimationFrame(tsT);tsT=requestAnimationFrame(tutSync)},{passive:true});
-const tutGo=i=>{i=clamp(i,0,slides.length-1);track.scrollTo({left:i*track.clientWidth,behavior:still()?'auto':'smooth'});buzz(6)};
-function openTut(){tutFirst=!(mode==='save'||mode==='palette')||tutFirst;$('welcome').classList.add('on');track.scrollLeft=0;tutIdx=-1;tutSync()}
+// slides only change on a swipe or an arrow; the card never follows the finger
+const tutGo=(i,quiet)=>{i=clamp(i,0,slides.length-1);if(i===tutIdx&&!quiet)return;tutIdx=i;track.style.transform=`translateX(${-i*100}%)`;tutSync();if(!quiet)buzz(6)};
+let tsw=null;
+track.addEventListener('touchstart',e=>{const p=e.touches[0];tsw={x:p.clientX,y:p.clientY}},{passive:true});
+track.addEventListener('touchend',e=>{if(!tsw)return;const p=e.changedTouches[0],dx=p.clientX-tsw.x,dy=p.clientY-tsw.y;tsw=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)tutGo(tutIdx+(dx<0?1:-1))},{passive:true});
+function openTut(){tutFirst=!(mode==='save'||mode==='palette')||tutFirst;$('welcome').classList.add('on');track.classList.add('noanim');tutIdx=-1;tutGo(0,true);track.offsetWidth;track.classList.remove('noanim')}
 function tutClick(t){
   if('tnext'in t.dataset){tutGo(tutIdx+1);return true}
   if('tprev'in t.dataset){tutGo(tutIdx-1);return true}
