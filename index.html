@@ -249,6 +249,8 @@ body.hover .tile:hover::after,body.hover .shade:hover::after,body.motion .tile::
 #globe .gglow{display:none;position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--tint) 55%,transparent),transparent)}
 /* phones: same look, far less work for the GPU */
 @media (pointer:coarse){
+  .tile:active{transform:none;filter:brightness(.92)}
+  .tile{transition:filter .15s ease}
   :root{transition:none}
   body::before{animation:none;filter:none}
   body::after{mix-blend-mode:normal;opacity:.05}
