@@ -176,6 +176,8 @@ body.mode-palette #dots{display:flex}body.mode-palette #open{display:block}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
 .view.still .tile,.view.still .shade{animation:none}
 #fx{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0}
+.hapl{position:absolute;inset:0;border-radius:inherit;z-index:3;-webkit-tap-highlight-color:transparent}
+body.taphap button{position:relative}
 .hap{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none}
 /* ---- extras: header buttons, shine, peek, drips, tools ---- */
 .nav{display:none;width:36px;height:36px;border-radius:50%;place-items:center;opacity:.75;flex:none;transition:transform .15s,opacity .15s}
@@ -384,7 +386,7 @@ body.is-home #title{cursor:pointer}
 </div>
 <nav id="dock" class="glass" aria-label="Mode and palette">
   <div class="pillbar" role="group" aria-label="Mode"><span class="thumb"></span><button data-mode="save" aria-pressed="true">Save</button><button data-mode="palette" aria-pressed="false">Palette</button></div>
-  <div id="dots"></div><button id="open">View</button>
+  <div id="dots"></div><button id="open"><span id="openTx">View</span></button>
 </nav>
 <div id="sheet" role="dialog" aria-label="Your palette"><div class="card glass" id="sheetCard"></div></div>
 <div id="toast" class="glass" aria-live="polite"></div>
@@ -415,7 +417,7 @@ body.is-home #title{cursor:pointer}
   </div>
   <div class="tnav"><button class="tarr" data-tprev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="tdots" id="tdots"></div><button class="tarr" data-tnext aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
 </div></div>
-<label class="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<label class="hap" aria-hidden="true"><input id="hapsw" type="checkbox" switch tabindex="-1"></label>
 <script>
 {
 // ---- color math: OKLCH -> sRGB hex, keeps moods looking even across hues
@@ -481,7 +483,16 @@ const app=$('app'),title=$('title'),back=$('back');
 
 // ---- haptics: vibrate on Android; on iPhone (iOS 18+ Safari) toggling a hidden switch gives a light tick
 const hap=document.querySelector('.hap');
-const buzz=(n=10)=>{try{if(navigator.vibrate&&navigator.vibrate(n))return}catch(e){}try{hap.click()}catch(e){}};
+// Haptics. Android: vibrate. iPhone: Safari only ticks when a real tap toggles a switch, so on touch screens every
+// button carries an invisible <label> for a hidden switch; the tap itself fires the tick. Older iOS also accepted a
+// scripted label click, kept as a fallback, but skipped when the real tap already ticked.
+let hapAt=0;
+document.addEventListener('click',e=>{if(e.isTrusted&&e.target.classList&&e.target.classList.contains('hapl'))hapAt=performance.now()},true);
+const buzz=(n=10)=>{try{if(navigator.vibrate&&navigator.vibrate(n))return}catch(e){}if(performance.now()-hapAt<80)return;try{hap.click()}catch(e){}};
+function hapify(root){if(!root.querySelectorAll)return;const list=root.matches&&root.matches('button')?[root]:[];list.push(...root.querySelectorAll('button'));
+  for(const b of list){if(b.querySelector(':scope>.hapl'))continue;const l=document.createElement('label');l.className='hapl';l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');b.appendChild(l)}}
+if(matchMedia('(pointer:coarse)').matches&&'ontouchstart'in window){document.body.classList.add('taphap');hapify(document.body);
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)hapify(n)}).observe(document.body,{childList:true,subtree:true})}
 
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1300)};
 const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);toast(msg||'Copied '+t)}catch(e){toast(t)}};
@@ -620,7 +631,7 @@ function render(){
 function tray(){
   const d=$('dots');
   d.innerHTML=saved.length?saved.map(x=>`<i style="background:${x.h}"></i>`).join(''):'<span>Tap shades to add</span>';
-  d.scrollLeft=d.scrollWidth;$('open').textContent=saved.length?'View '+saved.length:'View'}
+  d.scrollLeft=d.scrollWidth;$('openTx').textContent=saved.length?'View '+saved.length:'View'}
 
 function sheet(){
   $('sheetCard').innerHTML=`<h2>Your palette <button class="chip" data-close>Done</button></h2>
@@ -650,8 +661,8 @@ document.addEventListener('click',e=>{
   if(e.target===sh){sh.classList.remove('on');return}
   if(!t)return;
   if(t.dataset.full){buzz(12);full([{h:t.dataset.full,n:t.dataset.name}],t.closest('.shade').getBoundingClientRect(),t.dataset.b?{b:baseOf(t.dataset.b),m:moodOf(t.dataset.m),i:+t.dataset.i}:null);return}
-  if(t.dataset.mode){if(t.dataset.mode!==mode){buzz(8);setMode(t.dataset.mode);render()}return}
-  if(t.dataset.pickmode){buzz(10);setMode(t.dataset.pickmode);tutFirst=false;$('welcome').classList.remove('on');render();return}
+  if(t.dataset.mode){if(t.dataset.mode!==mode){buzz(8);setMode(t.dataset.mode);setTimeout(render,0)}return}
+  if(t.dataset.pickmode){buzz(10);setMode(t.dataset.pickmode);tutFirst=false;$('welcome').classList.remove('on');setTimeout(render,0);return}
   if(t.dataset.go){buzz(8);go(t.dataset.go)}
   else if(t.id==='back'){buzz(6);goBack()}
   else if(t.dataset.copy){buzz(8);copy(t.dataset.copy)}
