@@ -215,7 +215,8 @@ body.hover .tile:hover::after,body.hover .shade:hover::after,body.motion .tile::
   .strip .shade{flex:1 1 0;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),box-shadow .2s,transform .25s}
   .strip .shade:hover{flex-grow:1.8}
 }
-@media (pointer:coarse){.strip{touch-action:pan-x pinch-zoom}}
+@media (pointer:coarse){.strip{touch-action:pinch-zoom}}
+html,body{overscroll-behavior-x:none}
 #frame{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden}
 #frame::before{content:"";position:absolute;inset:4px;border-radius:22px;box-shadow:0 0 0 60px #18191c,inset 0 0 0 1px rgba(255,255,255,.07)}
 @media (min-width:900px){#frame::before{inset:7px;border-radius:26px}}
@@ -448,7 +449,6 @@ const pick=(b,m,dL=0)=>{const h=((b.h+(isHarsh(b,m)?0:m.s))%360+360)%360;
   return hex(baseL(b,m)+dL,m.C*b.c,h)};
 let blend=0;
 const steps=(b,m)=>{const L=baseL(b,m),up=Math.min(.2,.97-L),dn=Math.min(.21,L-.15);return[up,up*2/3,up/3,0,-dn/3,-dn*2/3,-dn]};
-const shades=(b,m)=>steps(b,m).map(d=>pick(b,m,d));
 
 // ---- names
 const MW={pastel:['Cloud','Powder','Petal','Milky','Whisper','Sugar','Dream'],
@@ -485,7 +485,12 @@ const buzz=(n=10)=>{try{if(navigator.vibrate&&navigator.vibrate(n))return}catch(
 
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1300)};
 const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);toast(msg||'Copied '+t)}catch(e){toast(t)}};
-const go=h=>{location.hash=h};
+// in-app history: the back arrow only steps back through pages we opened, otherwise goes to the parent page
+let navCount=0,selfNav=false;
+const go=h=>{navCount++;selfNav=true;location.hash=h};
+const parentOf=h=>{if(h.startsWith('p='))return'';const[a,c]=h.split('-');return baseOf(a)&&moodOf(c)?a:''};
+function goBack(){const h=decodeURIComponent(location.hash.slice(1));selfNav=true;
+  if(navCount>0){navCount--;history.back()}else location.replace('#'+parentOf(h))}
 const PLUS='<svg class="pl" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
 const CHECK='<svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const COPY='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
@@ -541,6 +546,7 @@ function full(list,from,ctx){
   f.className='on'+(list.length===1?' one':'');
   f.innerHTML=list.map(x=>`<div class="band2" style="background:${x.h};color:${inkOn(x.h)}">${x.n?`<b>${x.n}</b>`:''}<span>${x.h}</span>${list.length===1?`<button id="fdl" aria-label="Download this color">${DL}</button>`:''}</div>`).join('')+(ctx?`<div id="fdots">${steps(ctx.b,ctx.m).map((_,k)=>`<i class="${k===ctx.i?'on':''}"></i>`).join('')}</div>`:'')+`<div id="fullHint">${ctx?(hoverable?'Scroll or ↑↓ for other shades · click to close':'Swipe up or down for other shades · tap to close'):'Screenshot to save · tap to close'}</div>`;
   if(ctx)$('fdots').style.color=inkOn(list[0].h);
+  if(list.length===1&&!framed)prepColor(list[0].h,list[0].n||'');
   if(fullFrom&&!still()){f.style.transition='none';f.style.clipPath=insetOf(fullFrom);f.offsetWidth;f.style.transition='';f.style.clipPath='inset(0px 0px 0px 0px round 0px)'}
   else f.style.clipPath='';
   clearTimeout(full.t);full.t=setTimeout(()=>{const h=$('fullHint');if(h)h.style.opacity=0;const d=$('fdl');if(d)d.classList.add('dim')},1800)}
@@ -550,19 +556,8 @@ function closeFull(){const f=$('full');
 
 // real image download when the site runs on its own (GitHub Pages); inside a preview frame, fall back to full screen
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-function savePng(list){
-  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const bh=(H-110)/list.length;
-  list.forEach((x,i)=>{g.fillStyle=x.h;g.fillRect(0,i*bh,W,Math.ceil(bh));const ink=inkOn(x.h);g.fillStyle=ink;g.globalAlpha=.8;
-    g.textAlign='left';g.font='400 34px Outfit, system-ui, sans-serif';g.fillText(x.n||'',56,i*bh+bh/2+4);
-    g.globalAlpha=.55;g.textAlign='right';g.font='400 28px Outfit, system-ui, sans-serif';g.fillText(x.h,W-56,i*bh+bh/2+4);g.globalAlpha=1});
-  g.fillStyle='#1d1e21';g.fillRect(0,H-110,W,110);g.fillStyle='#fff';g.textAlign='center';
-  g.font='600 40px Outfit, system-ui, sans-serif';const a=g.measureText('HUE').width;g.font='300 40px Outfit, system-ui, sans-serif';const b=g.measureText('ofyou').width;
-  g.textAlign='left';g.font='600 40px Outfit, system-ui, sans-serif';g.fillText('HUE',(W-a-b)/2,H-42);g.font='300 40px Outfit, system-ui, sans-serif';g.fillText('ofyou',(W-a-b)/2+a,H-42);
-  cv.toBlob(bl=>{const u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='hueofyou-palette.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Image saved')},'image/png')}
-
 const depthOf=h=>{if(h.startsWith('p='))return 1;const[a,c]=h.split('-');return baseOf(a)&&moodOf(c)?2:(baseOf(a)||(a==='mood'&&moodOf(c)))?1:0};
-let lastDepth=null,prevRoute=null,lastTap=null,rid=0;
+let prevRoute=null,lastTap=null,rid=0;
 document.addEventListener('pointerdown',e=>{lastTap={x:e.clientX,y:e.clientY}},true);
 const EASE='cubic-bezier(.3,.7,.2,1)';
 const fxEl=()=>$('fx');
@@ -609,7 +604,6 @@ function render(){
     else if(fd===2&&dp===1&&baseOf(pa)&&moodOf(pc))fx={t:'unwash',key:from,c:pick(baseOf(pa),moodOf(pc))}
   }
   const dir=navDir||(fx?(fx.t==='shrink'||fx.t==='unwash'?'still':''):(fd==null?'':dp<fd?'back':'fwd'));navDir=null;
-  lastDepth=dp;
   document.body.classList.toggle('is-home',dp===0);document.body.classList.toggle('is-shared',!!shared);document.body.classList.toggle('globe-on',dp>0);pageGlobe=dp>0;
   document.body.classList.toggle('on-strip',!!(baseOf(a)&&moodOf(c)));
   pageShape=(baseOf(a)||a==='mood')&&moodOf(c)?c:'classic';document.body.dataset.shape=pageShape;
@@ -658,9 +652,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.full){buzz(12);full([{h:t.dataset.full,n:t.dataset.name}],t.closest('.shade').getBoundingClientRect(),t.dataset.b?{b:baseOf(t.dataset.b),m:moodOf(t.dataset.m),i:+t.dataset.i}:null);return}
   if(t.dataset.mode){if(t.dataset.mode!==mode){buzz(8);setMode(t.dataset.mode);render()}return}
   if(t.dataset.pickmode){buzz(10);setMode(t.dataset.pickmode);tutFirst=false;$('welcome').classList.remove('on');render();return}
-  if('img'in t.dataset){sh.classList.remove('on');buzz(12);if(framed)full(saved);else{try{savePng(saved)}catch(err){full(saved)}}return}
   if(t.dataset.go){buzz(8);go(t.dataset.go)}
-  else if(t.id==='back'){buzz(6);history.length>1?history.back():go('')}
+  else if(t.id==='back'){buzz(6);goBack()}
   else if(t.dataset.copy){buzz(8);copy(t.dataset.copy)}
   else if(t.dataset.save){const x=t.dataset.save,i=saved.findIndex(s=>s.h===x),on=i<0;
     on?saved.push({h:x,n:t.dataset.name||''}):saved.splice(i,1);store();buzz(on?14:6);toast(on?'Added '+(t.dataset.name||x):'Removed');
@@ -695,20 +688,28 @@ function sharedView(list,name){title.textContent=name||'Shared palette';back.hid
   <div class="sbtns"><button class="big" data-addshared>Add to my palette</button><button class="big ghost" data-postershared>Make a poster</button></div></div>`}
 
 // ---- save or share an image file
-async function deliver(cv,file,showFallback){
+const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
+function saveBlob(blob,file){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved '+file)}
+// called straight from the tap with an image made beforehand, so phones still treat it as the tap
+function deliverReady(blob,file,showFallback){
   if(framed){showFallback();toast('Downloads work on the live site · screenshot for now');return}
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([blob],file,{type:'image/png'});
-  try{if(coarse&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(err){if(err&&err.name==='AbortError')return}
-  const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved '+file)}
+  if(!blob){toast('One sec, still making the image…');return}
+  const f=new File([blob],file,{type:'image/png'});
+  if(coarse&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(err=>{if(!err||err.name!=='AbortError')saveBlob(blob,file)});return}
+  saveBlob(blob,file)}
 async function fontsReady(){try{await Promise.all(['600 40px Outfit','300 40px Outfit','400 40px Outfit'].map(f=>document.fonts.load(f)))}catch(e){}}
 
 // ---- single color wallpaper from full screen
-async function downloadColor(hx,nm){await fontsReady();
+const colorFile=(hx,nm)=>'hueofyou-'+(nm||hx).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';
+let colorReady=null;
+async function prepColor(hx,nm){const key=hx+nm;colorReady={key,blob:null};const blob=await toBlob(await colorCanvas(hx,nm));if(colorReady&&colorReady.key===key)colorReady.blob=blob}
+function downloadColor(hx,nm){const r=colorReady&&colorReady.key===hx+nm?colorReady.blob:null;deliverReady(r,colorFile(hx,nm),()=>{})}
+async function colorCanvas(hx,nm){await fontsReady();
   const dpr=Math.min(devicePixelRatio||2,3);let W=Math.round(screen.width*dpr),H=Math.round(screen.height*dpr);if(W>H)[W,H]=[H,W];if(W<1080){H=Math.round(H*1080/W);W=1080}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle=hx;g.fillRect(0,0,W,H);
   const ink=inkOn(hx);g.fillStyle=ink;g.textAlign='center';g.globalAlpha=.7;g.font=`400 ${Math.round(W*.04)}px Outfit, system-ui, sans-serif`;g.fillText(nm||'',W/2,H*.9);
   g.globalAlpha=.45;g.font=`400 ${Math.round(W*.028)}px Outfit, system-ui, sans-serif`;g.fillText(hx.split('').join(String.fromCharCode(8202)),W/2,H*.9+W*.05);
-  deliver(cv,'hueofyou-'+(nm||hx).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png',()=>{})}
+  return cv}
 
 // ---- the poster
 const P={fmt:'story',style:'orbs',list:[],name:''};
@@ -751,7 +752,7 @@ function drawPoster(){const story=P.fmt==='story',W=story?1080:1179,H=story?1920
     wordmark(g,W/2,story?H-70:H*.93,story?40:32,story?.9:.5)}
   return cv}
 async function openPoster(list,name){if(!list.length){toast('Add some colors first');return}P.list=list;P.name=name||'';await fontsReady();$('poster').classList.add('on');drawPosterUI()}
-function drawPosterUI(){const cv=drawPoster();P.cv=cv;
+function drawPosterUI(){const cv=drawPoster();P.cv=cv;P.blob=null;toBlob(cv).then(b=>{if(P.cv===cv)P.blob=b});
   $('posterCard').innerHTML=`<div class="ptop"><div class="seg">${['story','wall'].map(f=>`<button data-pfmt="${f}" aria-pressed="${P.fmt===f}">${f==='story'?'Story':'Wallpaper'}</button>`).join('')}</div>
     <div class="seg">${['orbs','mix'].map(f=>`<button data-pstyle="${f}" aria-pressed="${P.style===f}">${f==='orbs'?'Orbs':'Mix'}</button>`).join('')}</div></div>
     <img id="pimg" alt="Palette poster preview" src="${cv.toDataURL('image/png')}">
@@ -762,7 +763,7 @@ function posterClick(t){
   if(t.dataset.pfmt){P.fmt=t.dataset.pfmt;buzz(6);drawPosterUI();return true}
   if(t.dataset.pstyle){P.style=t.dataset.pstyle;buzz(6);drawPosterUI();return true}
   if('pclose'in t.dataset){$('poster').classList.remove('on');return true}
-  if('pdl'in t.dataset){buzz(12);deliver(P.cv,'hueofyou-'+(P.name||'palette').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+P.fmt+'.png',()=>{$('pview').innerHTML=`<img src="${P.cv.toDataURL('image/png')}" alt="Poster">`;$('pview').classList.add('on')});return true}
+  if('pdl'in t.dataset){buzz(12);deliverReady(P.blob,'hueofyou-'+(P.name||'palette').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+P.fmt+'.png',()=>{$('pview').innerHTML=`<img src="${P.cv.toDataURL('image/png')}" alt="Poster">`;$('pview').classList.add('on')});return true}
   if('plink'in t.dataset){buzz(8);shareLink(P.list,P.name);return true}
   if('mkposter'in t.dataset){$('sheet').classList.remove('on');openPoster(saved,pname);return true}
   if('sharelink'in t.dataset){buzz(8);shareLink(saved,pname);return true}
@@ -913,11 +914,12 @@ document.addEventListener('wheel',e=>{
 function fullStep(k){if(!fullCtx)return;const{b,m}=fullCtx,st=steps(b,m),i=clamp(fullCtx.i+k,0,st.length-1);if(i===fullCtx.i)return;fullCtx.i=i;
   const hx=pick(b,m,st[i]+blend),nm=nameFor(b,m,i),band=$('full').querySelector('.band2'),ink=inkOn(hx);
   band.style.backgroundColor=hx;band.style.color=ink;band.querySelector('b').textContent=nm;band.querySelector('span').textContent=hx;
-  const fd=$('fdots');if(fd){fd.style.color=ink;[...fd.children].forEach((d,k2)=>d.classList.toggle('on',k2===i))}buzz(6)}
+  if(!framed)prepColor(hx,nm);const fd=$('fdots');if(fd){fd.style.color=ink;[...fd.children].forEach((d,k2)=>d.classList.toggle('on',k2===i))}buzz(6)}
 
 // ---- touch gestures: swipe moods, drag to blend, swipe in full screen
 let tg=null;
-document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];
+const OVERLAYS='#sheet.on,#poster.on,#peek.on,#welcome.on,#pview.on';
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1||document.querySelector(OVERLAYS)){tg=null;return}const p=e.touches[0];
   tg={x:p.clientX,y:p.clientY,ax:null,b0:blend,full:$('full').classList.contains('on')&&!!fullCtx,strip:!!e.target.closest('.strip')&&document.body.classList.contains('on-strip'),moved:false}},{passive:true});
 document.addEventListener('touchmove',e=>{if(!tg)return;const p=e.touches[0],dx=p.clientX-tg.x,dy=p.clientY-tg.y;
   if(!tg.ax&&Math.hypot(dx,dy)>12)tg.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';
@@ -936,12 +938,14 @@ function onTilt(e){if(e.gamma==null)return;tilt.x=clamp(e.gamma/30,-1,1);tilt.y=
   if(tiltRaf)return;tiltRaf=requestAnimationFrame(()=>{tiltRaf=0;root.style.setProperty('--mx',50+tilt.x*45+'%');root.style.setProperty('--my',50+tilt.y*45+'%');
     globe.style.setProperty('--gx',tilt.x*26+'px');globe.style.setProperty('--gy',tilt.y*26+'px')})}
 function onShake(e){const a=e.acceleration;if(!a||a.x==null)return;const g=Math.hypot(a.x,a.y,a.z),now=Date.now();
-  if(g>17&&now-lastShake>1800&&!document.querySelector('#full.on,#sheet.on,#welcome.on')){lastShake=now;randomPick()}}
+  if(g>17&&now-lastShake>1800&&!document.querySelector('#full.on,'+OVERLAYS)){lastShake=now;randomPick()}}
 async function toggleMotion(){
   if(motionOn){motionOn=false;removeEventListener('deviceorientation',onTilt);removeEventListener('devicemotion',onShake);document.body.classList.remove('motion');$('motionBtn').setAttribute('aria-pressed','false');
     globe.style.setProperty('--gx','0px');globe.style.setProperty('--gy','0px');toast('Motion off');return}
-  try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){toast('Motion not allowed');return}}
-    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){try{await DeviceMotionEvent.requestPermission()}catch(err){}}}
+  try{const asks=[];
+    if(typeof DeviceOrientationEvent.requestPermission==='function')asks.push(DeviceOrientationEvent.requestPermission());
+    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')asks.push(DeviceMotionEvent.requestPermission().catch(()=>'denied'));
+    const res=await Promise.all(asks);if(res.length&&res[0]!=='granted'){toast('Motion not allowed');return}}
   catch(err){toast(framed?'Motion works on the live site':'Motion not available');return}
   motionOn=true;addEventListener('deviceorientation',onTilt);addEventListener('devicemotion',onShake);document.body.classList.add('motion');$('motionBtn').setAttribute('aria-pressed','true');buzz(14);toast('Motion on · tilt to shine, shake for a surprise')}
 
@@ -967,7 +971,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
     if(el){const h=el.querySelector('.hex');full([{h:h.dataset.full||h.dataset.save,n:h.dataset.name}],el.getBoundingClientRect(),{b:baseOf(h.dataset.b),m:moodOf(h.dataset.m),i:+h.dataset.i})}}
 });
 
-window.addEventListener('hashchange',render);
+window.addEventListener('hashchange',()=>{if(!selfNav)navCount=Math.max(0,navCount-1);selfNav=false;render()});
 setMode(mode==='palette'?'palette':'save');
 // ---- tutorial
 const track=$('track'),slides=[...track.children];let tutFirst=first,tutIdx=0;
